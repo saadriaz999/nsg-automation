@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NSG Job Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a1f;
+      --border: #2a2a32;
+      --text: #e8e8ed;
+      --muted: #8b8b96;
+      --accent: #5b8def;
+      --accent-hover: #7aa3f7;
+      --success: #4ade80;
+      --warning: #facc15;
+      --error: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "JetBrains Mono", "SF Mono", "Fira Code", monospace;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 1.5rem 2rem;
+      min-height: 100vh;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+    .error {
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid var(--error);
+      color: var(--error);
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    th, td {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover { background: rgba(255,255,255,0.08); }
+    .status {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+    .status.COMPLETED { background: rgba(74, 222, 128, 0.2); color: var(--success); }
+    .status.FAILED { background: rgba(248, 113, 113, 0.2); color: var(--error); }
+    .status.QUEUE { background: rgba(250, 204, 21, 0.2); color: var(--warning); }
+    .status.default { background: rgba(139, 139, 150, 0.2); color: var(--muted); }
+    .btn {
+      display: inline-block;
+      padding: 0.35rem 0.75rem;
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled, .btn.disabled {
+      background: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+    .job-id {
+      font-size: 0.8rem;
+      color: var(--muted);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+  <h1>NSG Jobs</h1>
+  {% if error %}
+  <p class="error">{{ error }}</p>
+  {% endif %}
+  <table>
+    <thead>
+      <tr>
+        <th>Name (clientJobId)</th>
+        <th>Job ID</th>
+        <th>Submitted</th>
+        <th>Status</th>
+        <th>Size</th>
+        <th>Download</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for j in jobs %}
+      <tr>
+        <td>{{ j.name or '—' }}</td>
+        <td><code class="job-id">{{ j.job_handle }}</code></td>
+        <td>{{ j.submitted or '—' }}</td>
+        <td>
+          <span class="status {% if j.status in ['COMPLETED','FAILED','QUEUE'] %}{{ j.status }}{% else %}default{% endif %}">{{ j.status }}</span>
+        </td>
+        <td>{{ j.file_size or '—' }}</td>
+        <td>
+          {% if j.output_files %}
+          <div>
+            {% for f in j.output_files %}
+            <a href="{{ url_for('download', job_handle=j.job_handle, doc_id=f.doc_id) }}" class="btn" download style="margin-right: 0.25rem; margin-bottom: 0.25rem;" {% if f.get('title_attr') %}title="{{ f.title_attr }}"{% endif %}>
+              {{ f.label }}
+            </a>
+            {% endfor %}
+          </div>
+          {% elif j.primary_download %}
+          <a href="{{ url_for('download', job_handle=j.job_handle, doc_id=j.primary_download.doc_id) }}" class="btn" download>
+            {{ j.primary_download.name }}
+          </a>
+          {% else %}
+          <span class="disabled">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>
